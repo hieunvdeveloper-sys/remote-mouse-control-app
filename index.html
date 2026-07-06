@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Mouse App - Expo QR Code</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            margin: 20px;
+        }
+        .header {
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #333;
+            margin: 0 0 10px 0;
+            font-size: 2.5em;
+        }
+        .header p {
+            color: #666;
+            margin: 0;
+            font-size: 1.1em;
+        }
+        .qr-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px dashed #dee2e6;
+        }
+        .qr-placeholder {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .expo-url {
+            background: #007acc;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            margin: 20px 0;
+            word-break: break-all;
+            font-size: 14px;
+            display: none;
+        }
+        .instructions {
+            color: #555;
+            margin-top: 30px;
+            line-height: 1.6;
+            text-align: left;
+        }
+        .step {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #007acc;
+            border-radius: 4px;
+        }
+        .step strong {
+            color: #007acc;
+        }
+        .input-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 8px;
+            border: 1px solid #ffeaa7;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        input[type="text"] {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 200px;
+        }
+        button {
+            padding: 12px 24px;
+            background: #007acc;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .footer {
+            color: #999;
+            font-size: 14px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        .status {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+    <!-- Local QRCode library - no external dependencies -->
+    <script src="./qrcode-local.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖱️ Remote Mouse App</h1>
+            <p>Connect your phone to control your computer</p>
+        </div>
+        
+        <div class="input-section">
+            <h3>📡 Enter your Expo development URL:</h3>
+            <p style="margin: 10px 0; color: #666; font-size: 14px;">
+                Look for the URL in your terminal that starts with <code>exp://</code>
+            </p>
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="expoUrl" 
+                    placeholder="exp://192.168.x.x:8081" 
+                    value="exp://192.168.0.5:8081"
+                >
+                <button onclick="generateQR()">Generate QR Code</button>
+            </div>
+            <div id="status"></div>
+        </div>
+        
+        <div class="qr-section">
+            <div id="qrcode" class="qr-placeholder">
+                Enter your Expo URL above and click "Generate QR Code" to display the QR code for mobile scanning.
+            </div>
+        </div>
+        
+        <div class="expo-url" id="urlDisplay"></div>
+    </div>
+    
+    <script>
+        function generateQR() {
+            const url = document.getElementById('expoUrl').value.trim();
+            const qrElement = document.getElementById('qrcode');
+            const urlDisplay = document.getElementById('urlDisplay');
+            const status = document.getElementById('status');
+            
+            // Clear previous status
+            status.innerHTML = '';
+            
+            if (!url) {
+                showStatus('Please enter an Expo URL', 'error');
+                return;
+            }
+            
+            if (!url.startsWith('exp://')) {
+                showStatus('URL should start with "exp://"', 'error');
+                return;
+            }
+            
+            // QRCode library is loaded locally, so this check is not needed anymore
+            
+            // Clear previous QR code
+            qrElement.innerHTML = '';
+            
+            try {
+                // Generate QR code
+                QRCode.toCanvas(qrElement, url, {
+                    width: 300,
+                    height: 300,
+                    margin: 2,
+                    color: {
+                        dark: '#000000',
+                        light: '#FFFFFF'
+                    }
+                }, function(error) {
+                    if (error) {
+                        showStatus('Error generating QR code: ' + error.message, 'error');
+                        qrElement.innerHTML = 'Failed to generate QR code';
+                    } else {
+                        showStatus('QR Code generated successfully!', 'success');
+                        urlDisplay.textContent = url;
+                        urlDisplay.style.display = 'block';
+                    }
+                });
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+                qrElement.innerHTML = 'Failed to generate QR code';
+            }
+        }
+        
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        // Auto-refresh every 60 seconds
+        setTimeout(() => {
+            window.location.reload();
+        }, 60000);
+        
+        // Initialize app when QRCode library is ready
+        function initializeApp() {
+            const urlInput = document.getElementById('expoUrl');
+            if (urlInput && urlInput.value.trim()) {
+                generateQR();
+            }
+        }
+        
+        // Initialize app when DOM is ready (QRCode is loaded locally)
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+        
+        // Allow Enter key to generate QR
+        document.getElementById('expoUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+
+        // Poll the local helper to auto-detect Expo URL
+        async function pollExpoUrl() {
+            try {
+                const res = await fetch('/current', { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.url && data.url.startsWith('exp://')) {
+                    const input = document.getElementById('expoUrl');
+                    if (input.value !== data.url) {
+                        input.value = data.url;
+                        generateQR();
+                        showStatus('Detected Expo URL automatically from local helper', 'success');
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // Start polling every 2 seconds
+        setInterval(pollExpoUrl, 2000);
+    </script>
+</body>
+</html>
